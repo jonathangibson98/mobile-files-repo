@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2 - 2026-12-05
+
+- **New icon.** A folder with a phone showing a network-share symbol, replacing the generic wrench. Also used for the web app's tab icon and home-screen icon.
+
 ## 2.3.1 - 2026-11-17
 
 - With `ai_task_entity` empty, the editor's AI uses your **default AI** picked in Personalized Info (`select.default_ai_task`).
