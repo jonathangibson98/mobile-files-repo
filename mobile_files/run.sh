@@ -105,9 +105,15 @@ else
   printf '%s\n' "$SSH_KEYS" > /data/ssh_authorized_keys
   chmod 600 /data/ssh_authorized_keys
   # Any name you pick is another login for root (same user id), so SFTP and the shell see every folder
-  if [ "$SSH_USER" != "root" ] && ! id "$SSH_USER" >/dev/null 2>&1; then
-    useradd -o -u 0 -g 0 -d /root -s /bin/zsh -M "$SSH_USER" 2>/dev/null \
-      || bashio::log.warning "Could not create the SSH user ${SSH_USER}"
+  if [ "$SSH_USER" != "root" ]; then
+    if id "$SSH_USER" >/dev/null 2>&1; then
+      # Already there (for example a Samba user with the same name): give it a real shell and home
+      usermod -o -u 0 -g 0 -d /root -s /bin/zsh "$SSH_USER" 2>/dev/null \
+        || bashio::log.warning "Could not set up the existing user ${SSH_USER} for SSH"
+    else
+      useradd -o -u 0 -g 0 -d /root -s /bin/zsh -M "$SSH_USER" 2>/dev/null \
+        || bashio::log.warning "Could not create the SSH user ${SSH_USER}"
+    fi
   fi
   sed -i "s/^AllowUsers .*//" /etc/ssh/sshd_config
   echo "AllowUsers ${SSH_USER}" >> /etc/ssh/sshd_config
