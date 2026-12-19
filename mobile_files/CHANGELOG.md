@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 - 2026-12-18
+
+- **Terminal and SSH built in** (everything from Advanced SSH & Web Terminal you actually use, in one add-on):
+  - **Terminal tab**: zsh inside tmux, so it survives closing the tab. Includes the Home Assistant CLI (`ha`), git, nano, mc, nmap, rsync, curl and more. Admin only.
+  - **SSH** as root on port 22: set the port in the Network section, then an SSH password or public keys. SFTP and port forwarding are optional. Host keys survive updates.
+  - **Extra packages** and **startup commands** options.
+- The web UI now sits behind nginx on port 8080 (the app itself moved to 8081 inside the container).
+- Needs the Supervisor "manager" role so the `ha` command works. Not copied from Advanced SSH: host networking, privileged mode, USB/serial/GPIO/audio access, the Docker CLI.
+
 ## 2.3.2 - 2026-12-05
 
 - **New icon.** A folder with a phone showing a network-share symbol, replacing the generic wrench. Also used for the web app's tab icon and home-screen icon.

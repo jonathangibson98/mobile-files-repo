@@ -867,7 +867,7 @@ function renderLogin() {
 /* ---------------------------------------------------------------- shell */
 function renderShell() {
   $('#app').innerHTML = `<header><div class="bar"><h1><img src="icon.png" alt="">Mobile Files<small>v${h(state.version)}</small></h1>${state.ingress ? '' : '<button id="lo">Sign out</button>'}</div>
-  <div class="tabs"><button data-t="files">Files</button>${state.trashAvailable ? '<button data-t="trash">Trash</button>' : ''}${state.sambaEnabled ? '<button data-t="samba">Samba</button>' : ''}${state.docker ? '<button data-t="settings">Settings</button>' : ''}</div></header>
+  <div class="tabs"><button data-t="files">Files</button>${state.trashAvailable ? '<button data-t="trash">Trash</button>' : ''}${state.sambaEnabled ? '<button data-t="samba">Samba</button>' : ''}${state.terminal ? '<button data-t="terminal">Terminal</button>' : ''}${state.docker ? '<button data-t="settings">Settings</button>' : ''}</div></header>
   <main id="main"></main>`;
   if ($('#lo')) $('#lo').onclick = async () => { await api('api/logout', {method:'POST'}); renderLogin(); };
   $$('.tabs button').forEach(b => b.onclick = () => { state.tab = b.dataset.t; draw(); });
@@ -878,7 +878,13 @@ function draw() {
   if (state.tab === 'files') loadFiles(state.path);
   else if (state.tab === 'trash') loadTrash();
   else if (state.tab === 'settings') drawSettings();
+  else if (state.tab === 'terminal') drawTerminal();
   else loadSamba();
+}
+
+/* ------------------------------------------------------------- terminal */
+function drawTerminal() {
+  $('#main').innerHTML = '<iframe id="term" src="terminal/" title="Terminal" style="width:100%;height:calc(100dvh - 120px);min-height:320px;border:0;border-radius:12px;background:#000"></iframe>';
 }
 
 /* ---------------------------------------------------------------- files */
@@ -1418,7 +1424,7 @@ async function boot() {
   if (!me.auth) return renderLogin();
   Object.assign(state, {sambaEnabled: me.samba, ingress: me.ingress, version: me.version,
     favorites: me.favorites || [], settings: me.settings || state.settings, trashAvailable: !!me.trash_available,
-    docker: me.docker || null, ai: !!me.ai});
+    docker: me.docker || null, ai: !!me.ai, terminal: !!me.terminal});
   renderShell();
 }
 boot();

@@ -28,6 +28,13 @@ Deleting something moves it to **Trash** (`trash_path`, default `/share/.mobile_
 
 `hide_from_samba` hides names in Samba listings. Samba can only match names, not paths, so `secrets.yaml` is hidden in every share. Hidden items can still be opened if someone types the exact path. Restart the add-on after changing either list.
 
+## Terminal and SSH
+- **Terminal tab** (option `terminal_enabled`, on by default): a root shell in the add-on (zsh + tmux). Your files are linked in the home folder (`config`, `share`, `media`, `backup`, `ssl`, `addons`, `addon_configs`). The `ha` command works (`ha core check`, `ha core restart`).
+- **SSH**: open **Network → 22**, then set `ssh_authorized_keys` (best) or `ssh_password`. Log in as `root`. Without a key or password, SSH stays off. `ssh_sftp` allows SFTP.
+- `packages` installs extra Alpine packages on each start. `init_commands` runs shell commands on each start.
+- This does **not** include Advanced SSH's host networking, privileged mode, hardware access or Docker CLI. If you need those, keep Advanced SSH installed.
+- The terminal is root inside the add-on with the Supervisor manager role. Treat it like the file manager: admin only, and don't expose port 22 to the internet.
+
 ## Samba
 - `smb://<ha-host>/files`. Create Samba users in the **Samba** tab. Each share card has copy-ready addresses.
 - **macOS / iOS optimizations** (vfs_fruit) make Finder and the iOS Files app faster and keep Mac metadata. Turn it off if the shared folder is on a filesystem without extended attributes (e.g. FAT32/exFAT USB drives).

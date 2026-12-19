@@ -1,0 +1,7 @@
+export HISTFILE=/data/.zsh_history HISTSIZE=5000 SAVEHIST=5000
+setopt share_history hist_ignore_dups
+autoload -Uz compinit && compinit -u
+PROMPT='%F{cyan}%1~%f %# '
+alias ll='ls -lah'
+alias la='ls -A'
+cd ~ 2>/dev/null

@@ -23,7 +23,7 @@ from pathlib import Path
 from flask import (Flask, Response, jsonify, request, send_file,
                    send_from_directory, session, stream_with_context)
 
-VERSION = "2.3.1"
+VERSION = "2.4.0"
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data")).resolve()  # root of what the UI can see ("/" = everything)
 CONFIG_DIR = Path(os.environ.get("CONFIG_DIR", "/config")).resolve()
 SMB_CONF = Path(os.environ.get("SMB_CONF", "/etc/samba/smb.conf"))
@@ -260,8 +260,23 @@ _fails = {}
 INGRESS_IP = "172.30.32.2"  # Home Assistant supervisor proxy; HA already authenticated the user
 
 
+def client_ip():
+    # In the add-on, nginx sits in front and sets X-Real-IP to the real peer.
+    if IS_ADDON and request.remote_addr == "127.0.0.1":
+        return request.headers.get("X-Real-IP") or request.remote_addr
+    return request.remote_addr
+
+
 def is_ingress():
-    return request.remote_addr == INGRESS_IP
+    return client_ip() == INGRESS_IP
+
+
+@app.get("/api/auth_check")
+def auth_check():
+    # nginx asks this before letting anyone into the terminal
+    if session.get("auth") or is_ingress():
+        return "", 204
+    return "", 401
 
 
 def login_required(fn):
@@ -278,7 +293,7 @@ def login_required(fn):
 
 @app.post("/api/login")
 def login():
-    ip = request.remote_addr
+    ip = client_ip()
     if _fails.get(ip, 0) >= 10:
         return jsonify(error="Too many attempts, restart the container to reset"), 429
     d = request.get_json(silent=True) or {}
@@ -303,7 +318,8 @@ def logout():
 def me():
     auth = bool(session.get("auth")) or is_ingress()
     out = dict(auth=auth, samba=SAMBA_ENABLED, ingress=is_ingress(), version=VERSION,
-               ai=IS_ADDON and bool(os.environ.get("SUPERVISOR_TOKEN")))
+               ai=IS_ADDON and bool(os.environ.get("SUPERVISOR_TOKEN")),
+               terminal=IS_ADDON and os.environ.get("TERMINAL_ENABLED") == "1")
     if auth:
         cfg = load_config()
         out.update(root=str(DATA_DIR), hidden=len(HIDE_RULES), favorites=cfg["favorites"],
