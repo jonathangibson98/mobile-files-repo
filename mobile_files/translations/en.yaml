@@ -47,9 +47,12 @@ configuration:
   terminal_enabled:
     name: Web terminal
     description: Shows a Terminal tab (zsh + tmux, with the Home Assistant CLI). Admin only, same login as the rest of the UI.
+  ssh_username:
+    name: SSH username
+    description: The name you type in Termius or any SSH app (letters and numbers). It gets full access, same as root.
   ssh_password:
     name: SSH password
-    description: Password for SSH as root. Needs port 22 set in the Network section. Leave empty and use keys instead (safer).
+    description: Password for that user. Also set a port for 22 in the Network section so other devices can reach it. Leave empty and use keys instead (safer).
   ssh_authorized_keys:
     name: SSH public keys
     description: One public key per entry (ssh-ed25519 AAAA...). SSH stays off unless a key or password is set.
@@ -66,7 +69,7 @@ configuration:
     name: Startup commands
     description: Shell commands run on every start, before SSH and the terminal.
 network:
-  22/tcp: SSH (off unless you set a port and a password or key)
+  22/tcp: SSH (runs only when an SSH password or key is set)
   8080/tcp: Web UI (optional, ingress works without it)
   445/tcp: SMB
   139/tcp: NetBIOS session
