@@ -30,7 +30,7 @@ Deleting something moves it to **Trash** (`trash_path`, default `/share/.mobile_
 
 ## Terminal and SSH
 - **Terminal tab** (option `terminal_enabled`, on by default): a root shell in the add-on (zsh + tmux). Your files are linked in the home folder (`config`, `share`, `media`, `backup`, `ssl`, `addons`, `addon_configs`). The `ha` command works (`ha core check`, `ha core restart`).
-- **SSH**: open **Network → 22**, then set `ssh_authorized_keys` (best) or `ssh_password`. Log in as `root`. Without a key or password, SSH stays off. `ssh_sftp` allows SFTP.
+- **SSH**: set `ssh_username` (default `root`) and `ssh_password` or `ssh_authorized_keys` (best), and put a port (22) in **Network**. Log in with that user name. Without a key or password, SSH stays off. `ssh_sftp` allows SFTP.
 - `packages` installs extra Alpine packages on each start. `init_commands` runs shell commands on each start.
 - This does **not** include Advanced SSH's host networking, privileged mode, hardware access or Docker CLI. If you need those, keep Advanced SSH installed.
 - The terminal is root inside the add-on with the Supervisor manager role. Treat it like the file manager: admin only, and don't expose port 22 to the internet.

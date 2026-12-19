@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 - 2026-12-18
+
+- **SSH username option** (`ssh_username`, default `root`). Pick any name and log in with it plus your password in Termius. It has the same full access as root.
+- SSH now starts as soon as a password or key is set, even if no port is set for 22 yet. The log tells you when the port is missing. Port 22 is mapped by default for new installs; on an existing install set it in the Network section.
+
 ## 2.4.0 - 2026-12-18
 
 - **Terminal and SSH built in** (everything from Advanced SSH & Web Terminal you actually use, in one add-on):

@@ -86,41 +86,53 @@ fi
 
 PIDS=""
 
-# SSH: only when port 22 is mapped in Network AND a password or key is set
+# SSH: runs whenever a password or key is set. To reach it from other devices, also set a port for 22 in Network.
 SSH_PORT="$(bashio::addon.port 22 2>/dev/null || true)"
+case "$SSH_PORT" in ""|null) SSH_PORT_OUT="" ;; *) SSH_PORT_OUT="$SSH_PORT" ;; esac
+SSH_USER="$(bashio::config 'ssh_username')"
+case "$SSH_USER" in ""|null) SSH_USER=root ;; esac
+SSH_USER="$(echo "$SSH_USER" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-')"
+[ -n "$SSH_USER" ] || SSH_USER=root
 SSH_PW="$(bashio::config 'ssh_password')"
 [ "$SSH_PW" = "null" ] && SSH_PW=""
 SSH_KEYS="$(jq -r '.ssh_authorized_keys // [] | .[]' "$OPTS")"
-if [ -n "$SSH_PORT" ] && [ "$SSH_PORT" != "null" ]; then
-  if [ -z "$SSH_PW" ] && [ -z "$SSH_KEYS" ]; then
-    bashio::log.warning "SSH port is open but neither ssh_password nor ssh_authorized_keys is set, so SSH stays off."
-  else
-    cp /terminal/sshd_config /etc/ssh/sshd_config
-    [ -f /data/ssh_host_rsa_key ] || ssh-keygen -q -t rsa -b 3072 -f /data/ssh_host_rsa_key -N ""
-    [ -f /data/ssh_host_ed25519_key ] || ssh-keygen -q -t ed25519 -f /data/ssh_host_ed25519_key -N ""
-    printf '%s\n' "$SSH_KEYS" > /data/ssh_authorized_keys
-    chmod 600 /data/ssh_authorized_keys
-    sed -i "s/^Port .*/Port ${SSH_PORT}/" /etc/ssh/sshd_config
-    if [ -n "$SSH_PW" ]; then
-      echo "root:${SSH_PW}" | chpasswd 2>/dev/null
-      sed -i 's/^PasswordAuthentication .*/PasswordAuthentication yes/' /etc/ssh/sshd_config
-      bashio::log.warning "SSH password login is on. Keys are safer."
-    else
-      passwd -l root >/dev/null 2>&1 || true
-    fi
-    if bashio::config.true 'ssh_sftp'; then
-      sed -i '/Subsystem sftp/s/^#//' /etc/ssh/sshd_config
-    fi
-    if bashio::config.true 'ssh_allow_tcp_forwarding'; then
-      sed -i 's/^AllowTcpForwarding .*/AllowTcpForwarding yes/' /etc/ssh/sshd_config
-    fi
-    mkdir -p /run/sshd
-    /usr/sbin/sshd -D -e &
-    PIDS="$PIDS $!"
-    bashio::log.info "SSH is listening on port ${SSH_PORT}"
-  fi
+if [ -z "$SSH_PW" ] && [ -z "$SSH_KEYS" ]; then
+  bashio::log.info "SSH off (set ssh_password or ssh_authorized_keys to turn it on)"
 else
-  bashio::log.info "SSH off (open port 22 in the Network section to use it)"
+  cp /terminal/sshd_config /etc/ssh/sshd_config
+  [ -f /data/ssh_host_rsa_key ] || ssh-keygen -q -t rsa -b 3072 -f /data/ssh_host_rsa_key -N ""
+  [ -f /data/ssh_host_ed25519_key ] || ssh-keygen -q -t ed25519 -f /data/ssh_host_ed25519_key -N ""
+  printf '%s\n' "$SSH_KEYS" > /data/ssh_authorized_keys
+  chmod 600 /data/ssh_authorized_keys
+  # Any name you pick is another login for root (same user id), so SFTP and the shell see every folder
+  if [ "$SSH_USER" != "root" ] && ! id "$SSH_USER" >/dev/null 2>&1; then
+    useradd -o -u 0 -g 0 -d /root -s /bin/zsh -M "$SSH_USER" 2>/dev/null \
+      || bashio::log.warning "Could not create the SSH user ${SSH_USER}"
+  fi
+  sed -i "s/^AllowUsers .*//" /etc/ssh/sshd_config
+  echo "AllowUsers ${SSH_USER}" >> /etc/ssh/sshd_config
+  sed -i "s/^Port .*/Port 22/" /etc/ssh/sshd_config
+  if [ -n "$SSH_PW" ]; then
+    echo "${SSH_USER}:${SSH_PW}" | chpasswd 2>/dev/null || bashio::log.warning "Could not set the SSH password"
+    sed -i 's/^PasswordAuthentication .*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+    bashio::log.warning "SSH password login is on. Keys are safer."
+  elif [ "$SSH_USER" = "root" ]; then
+    passwd -l root >/dev/null 2>&1 || true
+  fi
+  if bashio::config.true 'ssh_sftp'; then
+    sed -i '/Subsystem sftp/s/^#//' /etc/ssh/sshd_config
+  fi
+  if bashio::config.true 'ssh_allow_tcp_forwarding'; then
+    sed -i 's/^AllowTcpForwarding .*/AllowTcpForwarding yes/' /etc/ssh/sshd_config
+  fi
+  mkdir -p /run/sshd
+  /usr/sbin/sshd -D -e &
+  PIDS="$PIDS $!"
+  if [ -n "$SSH_PORT_OUT" ]; then
+    bashio::log.info "SSH is on: log in as '${SSH_USER}' on port ${SSH_PORT_OUT}"
+  else
+    bashio::log.warning "SSH is running, but no port is set for 22 in the Network section, so other devices can't reach it yet."
+  fi
 fi
 
 # Web terminal: ttyd on localhost, reached only through nginx (login or ingress required)
