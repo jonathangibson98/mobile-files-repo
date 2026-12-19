@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.2 - 2026-12-18
+
+- Fixed: SSH login failed with "This account is not available" when the SSH username was the same as a Samba user. That account had no shell and no home folder. It now gets a real shell and the same full access.
+
 ## 2.4.1 - 2026-12-18
 
 - **SSH username option** (`ssh_username`, default `root`). Pick any name and log in with it plus your password in Termius. It has the same full access as root.
